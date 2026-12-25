@@ -1,0 +1,41 @@
+﻿<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>OMR test</title></head>
+<body><pre id="out">running...</pre>
+<script src="../template.js"></script>
+<script src="../omr.js"></script>
+<script>
+async function loadImg(src, maxSide) {
+  const im = new Image(); im.src = src; await im.decode();
+  const k = Math.min(1, maxSide / Math.max(im.naturalWidth, im.naturalHeight));
+  const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+  c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  return c.getContext('2d').getImageData(0, 0, c.width, c.height);
+}
+function cmp(truth, d) {
+  const r = { sbd: truth.sbd === d.sbd, made: truth.made === d.made, p1: 0, p1bad: [], p2: 0, p2bad: [], p3: 0, p3bad: [] };
+  truth.p1.forEach((a, q) => { if (a === d.p1[q]) r.p1++; else r.p1bad.push(q + 1 + ':' + a + '/' + d.p1[q]); });
+  truth.p2.forEach((arr, q) => arr.forEach((a, i) => { if (a === d.p2[q][i]) r.p2++; else r.p2bad.push(q + 1 + '.' + i + ':' + a + '/' + d.p2[q][i]); }));
+  truth.p3.forEach((a, q) => { if (a === d.p3[q]) r.p3++; else r.p3bad.push(q + 1 + ':' + a + '/' + d.p3[q]); });
+  return r;
+}
+(async () => {
+  const truth = await (await fetch('truth.json')).json();
+  const lines = [];
+  const maxSide = +(new URLSearchParams(location.search).get('side') || 2000);
+  for (const n of Object.keys(truth)) {
+    const img = await loadImg('t_' + n + '.jpg', maxSide);
+    const t0 = performance.now();
+    const an = OMR.analyze(img);
+    const t1 = performance.now();
+    if (!an.ok) { lines.push(n + ': FAIL markers found=' + an.found + ' cnt=' + an.count); continue; }
+    const d = OMR.decode(an.f, 0.22, 0.55);
+    const r = cmp(truth[n], d);
+    const unc = d.unc.p1.filter(Boolean).length + d.unc.p2.flat().filter(Boolean).length + d.unc.p3.filter(Boolean).length;
+    lines.push(`${n}: ${Math.round(t1 - t0)}ms markers=${an.count} rms=${an.rms.toFixed(2)}pt align=${an.align.toFixed(2)} | sbd=${r.sbd} made=${r.made} p1=${r.p1}/40 p2=${r.p2}/32 p3=${r.p3}/6 unc=${unc} bad=${[...r.p1bad, ...r.p2bad, ...r.p3bad].join(' ')}`);
+  }
+  document.getElementById('out').textContent = lines.join('\n');
+  window.DONE = lines;
+})();
+</script></body></html>
+
+
