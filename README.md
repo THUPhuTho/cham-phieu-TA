@@ -1,4 +1,4 @@
-# Chấm phiếu TLTN — app chạy trên iPhone
+# Chấm phiếu TA — app chạy trên iPhone
 
 App web cài được lên màn hình chính iPhone (PWA), dùng camera để chấm phiếu **Phiếu TLTN Sở GDĐT Phú Thọ** (nhận cả bản in đỏ và bản đen trắng, app tự nhận biết) (40 câu nhiều lựa chọn · 8 câu Đ/S · 6 câu trả lời ngắn · SBD 8 số · mã đề 4 số). Mọi xử lý chạy ngay trên máy, không gửi dữ liệu đi đâu, dùng được khi mất mạng.
 
@@ -33,7 +33,7 @@ Dữ liệu (đáp án, kết quả) lưu trong app trên chính chiếc iPhone 
 Điểm luôn tự tính lại khi bạn sửa đáp án, sửa ô hoặc đổi cấu hình bài.
 
 ## 3. Mẹo để nhận dạng chính xác
-- Camera cần thấy **đủ các ô vuông đen ở mép phiếu** (đủ cả 10 ô ở hai bên là tốt nhất). App chịu được xoay, nghiêng nhẹ, ngược chiều.
+- Camera cần thấy **đủ các ô vuông đen ở mép phiếu** (đủ cả 10 ô ở hai bên là tốt nhất; **đề chỉ có Phần I** thì chỉ cần chụp từ đầu phiếu đến hết Phần I, thấy 6 ô phía trên). App chịu được xoay, nghiêng nhẹ, ngược chiều.
 - Phiếu phẳng, đủ sáng, tránh bóng tay; cách khoảng 30–40 cm.
 - Nếu máy bỏ sót ô tô nhạt → giảm **Độ nhạy** trong Cài đặt; nếu bắt nhầm vết tẩy/bẩn → tăng.
 

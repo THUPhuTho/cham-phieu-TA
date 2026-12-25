@@ -87,7 +87,7 @@
     const cards = ex.map(e => `<a class="item" href="#/e/${e.id}/${Object.keys(e.keys).length ? 'scan' : 'key'}">
       <div class="grow"><div class="ttl">${esc(e.name)}</div><div class="sub">${esc([e.subject, e.cls].filter(Boolean).join(' · ') || 'Bài kiểm tra')} · ${Object.keys(e.keys).length} mã đề · ${e.results.length} bài đã chấm</div></div><span class="chev">›</span></a>`).join('');
     const install = (isIOS && !standalone && !G.DB.settings.hideInstall) ? `<div class="card"><div class="row"><div class="grow"><div class="ttl">Cài như một ứng dụng</div><div class="sub">Trong Safari bấm nút Chia sẻ (ô vuông có mũi tên) → “Thêm vào Màn hình chính”.</div></div><button class="ic" data-act="hideInstall">✕</button></div></div>` : '';
-    return `<header class="bar big"><div class="grow"><h1>Chấm phiếu TLTN</h1><div class="sub">Mẫu phiếu Sở GDĐT Phú Thọ</div></div><button class="ic" data-act="help" aria-label="Hướng dẫn">?</button><button class="ic" data-go="#/settings" aria-label="Cài đặt">⚙︎</button></header>
+    return `<header class="bar big"><div class="grow"><h1>Chấm phiếu TA</h1><div class="sub">Mẫu phiếu Sở GDĐT Phú Thọ</div></div><button class="ic" data-act="help" aria-label="Hướng dẫn">?</button><button class="ic" data-go="#/settings" aria-label="Cài đặt">⚙︎</button></header>
     <main>${install}
     ${ex.length ? `<div class="card tight">${cards}</div>` : `<div class="card empty"><b>Chưa có bài kiểm tra nào</b>Chấm phiếu chỉ với 3 bước:
       <ol class="steps"><li>Tạo bài kiểm tra</li><li>Nhập đáp án từng mã đề</li><li>Quét phiếu bằng camera</li></ol></div>`}
@@ -101,7 +101,7 @@
       <label class="f"><span>Tên bài kiểm tra</span><input id="fName" maxlength="60" placeholder="VD: Kiểm tra giữa kỳ I" value="${esc(ex ? ex.name : '')}"></label>
       <div class="grid2"><label class="f"><span>Môn</span><input id="fSub" maxlength="30" value="${esc(ex ? ex.subject : '')}"></label>
       <label class="f"><span>Lớp</span><input id="fCls" maxlength="30" value="${esc(ex ? ex.cls : '')}"></label></div>
-      <div class="hint" style="padding-top:0"><b>Số câu và thang điểm</b> (phiếu có tối đa 40 câu Phần I, 8 câu Phần II, 6 câu Phần III)</div>
+      <div class="hint" style="padding-top:0"><b>Số câu và thang điểm</b> (tối đa 40 câu Phần I, 8 câu Phần II, 6 câu Phần III). Đề chỉ có Phần I thì để Phần II, III là 0.</div>
       <div class="grid2"><label class="f"><span>Phần I: số câu (0–40)</span><input id="fN1" inputmode="numeric" value="${c.n1}"></label>
       <label class="f"><span>Điểm mỗi câu</span><input id="fP1" inputmode="decimal" value="${fmt(c.pts1)}"></label></div>
       <div class="grid2"><label class="f"><span>Phần II: số câu (0–8)</span><input id="fN2" inputmode="numeric" value="${c.n2}"></label><div></div></div>
@@ -120,7 +120,7 @@
   function readCfg() {
     const n = (id, lo, hi, def) => { const v = parseInt($(id).value, 10); return isNaN(v) ? def : Math.max(lo, Math.min(hi, v)); };
     const f = (id, def) => { const v = parseNum($(id).value); return isNaN(v) || v < 0 ? def : v; };
-    return { n1: n('#fN1', 0, 40, 12), n2: n('#fN2', 0, 8, 4), n3: n('#fN3', 0, 6, 6), pts1: f('#fP1', 0.25), pts3: f('#fP3', 0.5), p2: [0, 1, 2, 3, 4].map(i => f('#fS' + i, [0, 0.1, 0.25, 0.5, 1][i])), scale10: $('#fScale').checked };
+    return { n1: n('#fN1', 0, 40, 40), n2: n('#fN2', 0, 8, 0), n3: n('#fN3', 0, 6, 0), pts1: f('#fP1', 0.25), pts3: f('#fP3', 0.5), p2: [0, 1, 2, 3, 4].map(i => f('#fS' + i, [0, 0.1, 0.25, 0.5, 1][i])), scale10: $('#fScale').checked };
   }
 
   /* ================= Màn hình: Bài kiểm tra ================= */
@@ -139,7 +139,7 @@
     const codes = Object.keys(ex.keys).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
     const list = codes.map(c => {
       const p = G.keyProgress(ex, ex.keys[c]), full = p.total >= p.need && p.need > 0;
-      return `<a class="item" href="#/key/${ex.id}/${encodeURIComponent(c)}"><div class="grow"><div class="ttl">Mã đề ${esc(c)}</div><div class="sub">Phần I ${p.a}/${ex.cfg.n1} · Phần II ${p.b}/${ex.cfg.n2} · Phần III ${p.c}/${ex.cfg.n3}</div></div><span class="pill ${full ? 'ok' : 'warn'}">${full ? 'Đủ' : 'Chưa đủ'}</span><span class="chev">›</span></a>`;
+      return `<a class="item" href="#/key/${ex.id}/${encodeURIComponent(c)}"><div class="grow"><div class="ttl">Mã đề ${esc(c)}</div><div class="sub">${[['I', p.a, ex.cfg.n1], ['II', p.b, ex.cfg.n2], ['III', p.c, ex.cfg.n3]].filter(x => x[2]).map(x => `Phần ${x[0]} ${x[1]}/${x[2]}`).join(' · ')}</div></div><span class="pill ${full ? 'ok' : 'warn'}">${full ? 'Đủ' : 'Chưa đủ'}</span><span class="chev">›</span></a>`;
     }).join('');
     return `<div class="hint">Mỗi mã đề có một bộ đáp án riêng. App tự chọn đáp án theo mã đề học sinh tô trên phiếu.</div>
       ${codes.length ? `<div class="card tight">${list}</div>` : `<div class="card empty"><b>Chưa có đáp án</b>Thêm mã đề rồi nhập đáp án, hoặc quét một phiếu đã tô sẵn đáp án.</div>`}
@@ -159,7 +159,7 @@
       <button class="btn block" data-act="pickLib" style="margin:0">🖼️ Chọn ảnh từ thư viện (nhiều ảnh)</button></div>
       <div class="stats"><div class="stat"><b>${ex.results.length}</b><span>ĐÃ CHẤM</span></div><div class="stat"><b>${ex.roster.length ? notSub : '–'}</b><span>CHƯA NỘP</span></div><div class="stat"><b>${need}</b><span>CẦN XEM</span></div><div class="stat"><b>${n}</b><span>MÃ ĐỀ</span></div></div>
       <div class="card"><div class="ttl" style="margin-bottom:6px">Mẹo để nhận dạng chính xác</div>
-      <ul class="sub" style="margin:0;padding-left:18px;line-height:1.6;font-size:14px"><li>Đặt phiếu phẳng trên mặt bàn, đủ sáng, tránh bóng đổ.</li><li>Camera phải thấy đủ các ô vuông đen ở mép phiếu (cả hai bên).</li><li>Cầm máy song song với mặt phiếu, cách khoảng 30–40 cm.</li><li>Phiếu cần tô bằng bút chì đen (2B) đậm và kín.</li></ul></div>`;
+      <ul class="sub" style="margin:0;padding-left:18px;line-height:1.6;font-size:14px"><li>Đặt phiếu phẳng trên mặt bàn, đủ sáng, tránh bóng đổ.</li><li>${ex.cfg.n2 || ex.cfg.n3 ? 'Camera phải thấy đủ các ô vuông đen ở mép phiếu (cả hai bên).' : 'Đề chỉ có Phần I: chỉ cần chụp từ đầu phiếu đến hết Phần I, thấy đủ 6 ô vuông đen phía trên (3 ô mỗi bên).'}</li><li>Cầm máy song song với mặt phiếu, cách khoảng 30–40 cm.</li><li>Phiếu cần tô bằng bút chì đen (2B) đậm và kín.</li></ul></div>`;
   }
 
   /* ----- Tab kết quả ----- */
@@ -201,6 +201,8 @@
     if (!key) { setTimeout(() => go('#/e/' + ex.id + '/key'), 0); return ''; }
     const c = ex.cfg, p = G.keyProgress(ex, key);
     let body = '';
+    const tabs = [['p1', 'Phần I', c.n1], ['p2', 'Phần II', c.n2], ['p3', 'Phần III', c.n3], ['q', 'Nhập nhanh', 1]].filter(t => t[2]);
+    if (!tabs.some(t => t[0] === keyTab)) keyTab = tabs[0][0];
     if (keyTab === 'p1') {
       body = `<div class="row between" style="margin:0 4px 8px"><div class="sub">Chạm đáp án đúng cho từng câu</div><div class="row"><span class="sub">Nhiều đáp án đúng</span><span class="sw" style="transform:scale(.8)"><input type="checkbox" data-chg="multi" ${keyMulti ? 'checked' : ''}><i></i></span></div></div>
         <div class="card tight">${Array.from({ length: c.n1 }, (_, q) => `<div class="qrow"><span class="qn">${String(q + 1).padStart(2, '0')}</span><div class="opts">${['A', 'B', 'C', 'D'].map(o => `<button class="opt ${key.p1[q].includes(o) ? 'on' : ''}" data-act="k1" data-q="${q}" data-o="${o}">${o}</button>`).join('')}</div></div>`).join('') || '<div class="empty">Bài này không có Phần I (xem Cấu hình bài).</div>'}</div>`;
@@ -210,13 +212,13 @@
       body = `<div class="hint">Tối đa 4 ký tự: chữ số, dấu “-” ở đầu, dấu phẩy “,”. Ví dụ: -1,5 · 12,5 · 0,75 · 2026. (Có thể gõ dấu chấm, app tự đổi sang dấu phẩy.)</div><div class="card tight">${Array.from({ length: c.n3 }, (_, q) => `<div class="qrow"><span class="qn" style="width:54px">Câu ${q + 1}</span><input class="k3" data-chg="k3" data-q="${q}" inputmode="text" autocomplete="off" maxlength="5" value="${esc(key.p3[q])}" placeholder="—"></div>`).join('') || '<div class="empty">Bài này không có Phần III.</div>'}</div>`;
     } else {
       body = `<div class="hint">Dán hoặc gõ nhanh cả phần đáp án rồi bấm “Áp dụng”.</div>
-        <label class="f"><span>Phần I — VD: ABCDABCDABCD hoặc 1A 2B 3C…</span><textarea id="q1" placeholder="ABCDABCDABCD"></textarea></label><button class="btn sm" data-act="qApply" data-p="1" style="margin-bottom:16px">Áp dụng Phần I</button>
-        <label class="f"><span>Phần II — mỗi câu 4 ký tự Đ/S, VD: ĐSĐS SSĐĐ ĐĐĐS SĐSĐ</span><textarea id="q2" placeholder="ĐSĐS SSĐĐ ĐĐĐS SĐSĐ"></textarea></label><button class="btn sm" data-act="qApply" data-p="2" style="margin-bottom:16px">Áp dụng Phần II</button>
-        <label class="f"><span>Phần III — mỗi câu cách nhau dấu “;” hoặc xuống dòng</span><textarea id="q3" placeholder="-1,5; 12,5; 0,75; 2026; -12; 7"></textarea></label><button class="btn sm" data-act="qApply" data-p="3">Áp dụng Phần III</button>`;
+        ${c.n1 ? `<label class="f"><span>Phần I — VD: ABCDABCDABCD hoặc 1A 2B 3C…</span><textarea id="q1" placeholder="ABCDABCDABCD"></textarea></label><button class="btn sm" data-act="qApply" data-p="1" style="margin-bottom:16px">Áp dụng Phần I</button>` : ''}
+        ${c.n2 ? `<label class="f"><span>Phần II — mỗi câu 4 ký tự Đ/S, VD: ĐSĐS SSĐĐ ĐĐĐS SĐSĐ</span><textarea id="q2" placeholder="ĐSĐS SSĐĐ ĐĐĐS SĐSĐ"></textarea></label><button class="btn sm" data-act="qApply" data-p="2" style="margin-bottom:16px">Áp dụng Phần II</button>` : ''}
+        ${c.n3 ? `<label class="f"><span>Phần III — mỗi câu cách nhau dấu “;” hoặc xuống dòng</span><textarea id="q3" placeholder="-1,5; 12,5; 0,75; 2026; -12; 7"></textarea></label><button class="btn sm" data-act="qApply" data-p="3">Áp dụng Phần III</button>` : ''}`;
     }
     return `<header class="bar"><button class="ic back" data-go="#/e/${ex.id}/key" aria-label="Quay lại">‹</button><h1>Mã đề ${esc(code)}</h1><button class="ic" data-act="keyMenu" aria-label="Tuỳ chọn">⋯</button></header>
       <main><div class="row between" style="margin:0 4px 10px"><span class="pill ${p.total >= p.need ? 'ok' : 'warn'}">Đã nhập ${p.total}/${p.need} câu</span></div>
-      <div class="seg">${[['p1', 'Phần I'], ['p2', 'Phần II'], ['p3', 'Phần III'], ['q', 'Nhập nhanh']].map(t => `<button class="${keyTab === t[0] ? 'on' : ''}" data-act="keyTab" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>${body}</main>`;
+      <div class="seg">${tabs.map(t => `<button class="${keyTab === t[0] ? 'on' : ''}" data-act="keyTab" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>${body}</main>`;
   }
 
   /* ================= Màn hình: Chi tiết bài chấm ================= */
@@ -306,22 +308,27 @@
   }
   function helpSheet() {
     openSheet(`<h2>Hướng dẫn nhanh</h2><div style="font-size:15px;line-height:1.55">
-      <p><b>1. Tạo bài kiểm tra</b> — đặt tên, chọn số câu mỗi phần và thang điểm (mặc định: Phần I 0,25 đ/câu; Phần II 0,1 – 0,25 – 0,5 – 1 đ theo số ý đúng; Phần III 0,5 đ/câu).</p>
+      <p><b>1. Tạo bài kiểm tra</b> — đặt tên, chọn số câu mỗi phần và thang điểm (mặc định: chỉ Phần I, 40 câu, 0,25 đ/câu; nếu bật thêm thì Phần II 0,1 – 0,25 – 0,5 – 1 đ theo số ý đúng; Phần III 0,5 đ/câu).</p>
       <p><b>2. Nhập đáp án</b> — tab “Đáp án” → thêm từng mã đề rồi chạm chọn đáp án, hoặc dán chuỗi đáp án ở “Nhập nhanh”, hoặc quét một phiếu đã tô sẵn đáp án.</p>
       <p><b>3. Quét phiếu</b> — tab “Chấm bài” → “Quét bằng camera”. Đưa phiếu vào khung, giữ yên; app tự chụp, chấm và lưu rồi chờ phiếu tiếp theo. Cũng có thể chọn nhiều ảnh từ thư viện.</p>
       <p><b>4. Xem &amp; sửa</b> — bài có cảnh báo (cam) sẽ được gắn “Cần xem”. Mở bài, chạm vào ô để sửa tay.</p>
       <p><b>5. Xuất Excel</b> — tab “Kết quả” → “Xuất bảng điểm Excel” (kèm bảng thống kê tỉ lệ đúng từng câu).</p>
-      <p class="sub">Phiếu cần thấy đủ các ô vuông đen ở mép giấy. Mặt sau phiếu (hướng dẫn) không chấm được.</p></div>
+      <p class="sub">Phiếu cần thấy đủ các ô vuông đen ở mép giấy (đề chỉ có Phần I: 6 ô phía trên là đủ). Mặt sau phiếu (hướng dẫn) không chấm được.</p></div>
       <button class="btn primary block" data-act="closeSheet" style="margin-top:8px">Đã hiểu</button>`);
   }
 
   /* ================= Chấm ảnh ================= */
   async function scanImage(ex, img) {
     const an = OMR.analyze(img);
-    if (!an.ok) return { err: `Không nhận ra phiếu (thấy ${an.count || 0}/10 ô vuông định vị). Hãy chụp thấy đủ các ô vuông đen ở mép phiếu, đủ sáng, phiếu phẳng.` };
-    const cv = OMR.warp(img, an.H, 1.6, an.tpl);
+    if (!an.ok) return { err: `Không nhận ra phiếu (thấy ${an.count || 0}/10 ô vuông định vị). Hãy chụp thấy đủ các ô vuông đen ở mép phiếu (chỉ Phần I: ít nhất 6 ô phía trên), đủ sáng, phiếu phẳng.` };
+    let cv = OMR.warp(img, an.H, 1.6, an.tpl);
+    if (!ex.cfg.n2 && !ex.cfg.n3) { // chỉ Phần I: lưu ảnh đến hết Phần I
+      const bottom = Math.max(...OMR.positions(an.tpl, an.adj).filter((_, i) => IDX.p1.some(q => q.includes(i))).map(b => b.y)) + 22;
+      const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = Math.min(cv.height, Math.round(bottom * 1.6));
+      c2.getContext('2d').drawImage(cv, 0, 0); cv = c2;
+    }
     const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.72));
-    const res = { id: uid(), ts: Date.now(), t: an.tpl, g: an.adj, f: Array.from(an.f, v => Math.round(v * 100)), edits: {}, q: { n: an.count, al: Math.round(an.align * 100) / 100 } };
+    const res = { id: uid(), ts: Date.now(), t: an.tpl, g: an.adj, f: Array.from(an.f, v => Math.round(v * 100)), edits: {}, q: { n: an.count, al: Math.round(an.align * 100) / 100, cut: an.cut } };
     const sbd = G.answersOf(res).sbd; let replaced = false;
     if (/^\d{8}$/.test(sbd)) {
       const i = ex.results.findIndex(r => G.answersOf(r).sbd === sbd);
@@ -383,6 +390,7 @@
   }
   function stopCam() { clearTimeout(SC.timer); SC.timer = 0; if (SC.stream) { SC.stream.getTracks().forEach(t => t.stop()); SC.stream = null; } }
   function loopScan() { SC.timer = setTimeout(tickScan, 110); }
+  const needMarkers = () => (SC.ex && !SC.ex.cfg.n2 && !SC.ex.cfg.n3 ? 6 : 8);
   function drawQuad(q, k, vw, vh) {
     const ov = $('#ov'); if (!ov) return;
     const cw = ov.clientWidth, ch = ov.clientHeight, dpr = window.devicePixelRatio || 1;
@@ -391,7 +399,7 @@
     if (!q || !q.quad) return;
     const s = Math.max(cw / vw, ch / vh), ox = (cw - vw * s) / 2, oy = (ch - vh * s) / 2;
     ctx.beginPath(); q.quad.forEach((p, i) => { const x = p[0] / k * s + ox, y = p[1] / k * s + oy; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath();
-    ctx.lineWidth = 4; ctx.strokeStyle = q.count >= 8 ? '#34d27b' : '#f5a524'; ctx.stroke();
+    ctx.lineWidth = 4; ctx.strokeStyle = q.count >= needMarkers() ? '#34d27b' : '#f5a524'; ctx.stroke();
     ctx.globalAlpha = 0.12; ctx.fillStyle = ctx.strokeStyle; ctx.fill(); ctx.globalAlpha = 1;
   }
   function tickScan() {
@@ -403,7 +411,7 @@
     const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(v, 0, 0, c.width, c.height);
     const q = OMR.quick(ctx.getImageData(0, 0, c.width, c.height));
     drawQuad(q, k, vw, vh);
-    if (q.count >= 8) {
+    if (q.count >= needMarkers()) {
       SC.absent = 0;
       let still = false;
       if (SC.lastQ) { const diag = Math.hypot(c.width, c.height); let m = 0; q.quad.forEach((p, i) => { m = Math.max(m, Math.hypot(p[0] - SC.lastQ[i][0], p[1] - SC.lastQ[i][1])); }); still = m / diag < 0.012; }

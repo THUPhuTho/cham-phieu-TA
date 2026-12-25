@@ -19,7 +19,7 @@
   }
   function replaceDB(obj) { DB = obj; DB.settings = Object.assign({}, DEF_SET, DB.settings || {}); save(); }
 
-  const defCfg = () => ({ n1: 12, n2: 4, n3: 6, pts1: 0.25, pts3: 0.5, p2: [0, 0.1, 0.25, 0.5, 1], scale10: false });
+  const defCfg = () => ({ n1: 40, n2: 0, n3: 0, pts1: 0.25, pts3: 0.5, p2: [0, 0.1, 0.25, 0.5, 1], scale10: true });
   function newExam(f) { return { id: uid(), name: f.name, subject: f.subject || '', cls: f.cls || '', created: Date.now(), cfg: f.cfg || defCfg(), keys: {}, roster: [], results: [] }; }
   const getExam = (id) => DB.exams.find(e => e.id === id);
   const emptyKey = () => ({ p1: Array(40).fill(''), p2: Array.from({ length: 8 }, () => ['', '', '', '']), p3: Array(6).fill('') });
@@ -115,8 +115,17 @@
     if (g.multi) fl.push(g.multi + ' ô tô nhiều lựa chọn');
     if (g.unc) fl.push(g.unc + ' ô tô mờ/nghi ngờ');
     if (res.q) {
-      if (res.q.n < 7) fl.push('Chỉ thấy ' + res.q.n + '/10 ô vuông định vị');
-      if (res.q.al != null && res.q.al < 0.1) fl.push('Ảnh mờ hoặc lệch — nên chụp lại');
+      if (res.q.n < (cfg.n2 || cfg.n3 ? 7 : 6)) fl.push('Chỉ thấy ' + res.q.n + '/10 ô vuông định vị');
+      const cut = res.q.cut;
+      if (cut) {
+        const miss = [];
+        if (cut.id) miss.push('SBD / mã đề');
+        if (cut.p1.slice(0, cfg.n1).some(x => x)) miss.push('Phần I');
+        if (cut.p2.slice(0, cfg.n2).some(x => x)) miss.push('Phần II');
+        if (cut.p3.slice(0, cfg.n3).some(x => x)) miss.push('Phần III');
+        if (miss.length) fl.push('Ảnh không chụp hết ' + miss.join(', ') + ' — nên chụp lại');
+      }
+      if (res.q.al != null && res.q.al < (res.t === 'do' ? 0.07 : 0.1)) fl.push('Ảnh mờ hoặc lệch — nên chụp lại');
     }
     g.needs = fl.length > 0 && !res.ok;
     return g;
@@ -196,8 +205,11 @@
       det.push(row.concat(cells));
     });
     det.push(['', 'Tỉ lệ đúng (%)', ''].concat(sum.map((s, k) => cnt[k] ? Math.round(s / cnt[k] * 1000) / 10 : '')));
+    const widths = [6, 14, 26, 12, 8, 14, 12, 12, 14, 12, 12, 50];
+    const drop = [].concat(cfg.n1 ? [] : [5, 6], cfg.n2 ? [] : [7], cfg.n3 ? [] : [8, 9]);
+    const keep = (row) => row.filter((_, i) => !drop.includes(i));
     return [
-      { name: 'Bảng điểm', rows, widths: [6, 14, 26, 12, 8, 14, 12, 12, 14, 12, 12, 50] },
+      { name: 'Bảng điểm', rows: rows.map(keep), widths: keep(widths) },
       { name: 'Chi tiết từng câu', rows: det, widths: [14, 26, 8].concat(new Array(dh.length - 3).fill(6)) }
     ];
   }

@@ -1,6 +1,6 @@
-﻿{
-  "name": "Chấm phiếu TLTN",
-  "short_name": "Chấm phiếu",
+{
+  "name": "Chấm phiếu TA",
+  "short_name": "Chấm phiếu TA",
   "description": "Chấm phiếu trả lời trắc nghiệm (mẫu Sở GDĐT Phú Thọ) bằng camera điện thoại",
   "lang": "vi",
   "start_url": "./index.html",

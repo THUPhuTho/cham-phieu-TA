@@ -184,6 +184,9 @@
 
     const TRIPLES = [[0, 1, 8], [0, 1, 9], [0, 7, 8], [1, 8, 9], [0, 6, 7], [1, 6, 8]];
 
+  // ảnh chỉ chụp nửa trên phiếu (Phần I): dùng 6 ô định vị trên cùng
+  const TOP_TRIPLES = [[0, 1, 4], [0, 1, 5], [0, 4, 5], [1, 4, 5], [0, 1, 2], [0, 1, 3]];
+
   function affine3(p, q) { // p (3 điểm mẫu) -> q (3 điểm ảnh)
     const [a, b, c] = p;
     const det = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
@@ -213,10 +216,18 @@
   }
   /** Tìm homography mẫu->ảnh từ các ứng viên. */
   function fitPage(cands, MK) {
+    const full = fitTriples(cands, MK, TRIPLES);
+    if (full && full.count >= 7) return full;
+    const top = fitTriples(cands, MK, TOP_TRIPLES);
+    if (!top) return full;
+    if (!full || top.count > full.count || (top.count === full.count && top.rms < full.rms)) return top;
+    return full;
+  }
+  function fitTriples(cands, MK, triples) {
     const n = cands.length;
     if (n < 4) return null;
     let hyps = [];
-    for (const tr of TRIPLES) {
+    for (const tr of triples) {
       const P = tr.map(i => MK[i]);
       const dP1 = Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]), dP2 = Math.hypot(P[2][0] - P[0][0], P[2][1] - P[0][1]);
       for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
@@ -285,8 +296,9 @@
     return s / RS.length;
   }
   /** Tìm độ lệch (pt) của từng nhóm ô sao cho trùng vòng tròn in nhất. */
-  function refine(G, w, h, H, bub, r) {
+  function refine(G, w, h, H, bub, r, inside) {
     return GROUPS.map(g => {
+      if (!g.ids.every(i => inside[i])) return [0, 0];
       const ids = g.ids.filter((_, k) => k % 2 === 0 || g.ids.length <= 12);
       const score = (dx, dy) => { let s = 0; for (const i of ids) s += ringInk(G, w, h, H, bub[i].x + dx, bub[i].y + dy, r); return -s / ids.length - 0.35 * Math.hypot(dx, dy); };
       let bx = 0, by = 0, bs = score(0, 0) + 0.6;
@@ -301,7 +313,8 @@
 
   function measure(R_, G, w, h, H, id) {
     const r = TPL[id].r;
-    const adj = refine(G, w, h, H, BUBS[id], r);
+    const inside = BUBS[id].map(b => { const p = applyH(H, b.x, b.y); return p[0] >= 3 && p[1] >= 3 && p[0] < w - 4 && p[1] < h - 4; });
+    const adj = refine(G, w, h, H, BUBS[id], r, inside);
     const bub = positions(id, adj);
     const M = new Float32Array(NB), Rg = new Float32Array(NB), Pg = new Float32Array(NB);
     for (let i = 0; i < NB; i++) {
@@ -312,13 +325,14 @@
       M[i] = s / DISC.length; Pg[i] = sg / DISC.length;
       Rg[i] = ringInk(G, w, h, H, bx, by, r);
     }
-    const gp = median(M), gg = median(Pg);
+    const gp = median(M.filter((_, i) => inside[i])), gg = median(Pg.filter((_, i) => inside[i]));
     // giấy cục bộ (chống bóng đổ)
     const f = new Float32Array(NB), ringDark = [];
     for (let i = 0; i < NB; i++) {
+      if (!inside[i]) continue; // ngoài ảnh: coi như không tô
       let sum = 0, sumg = 0, cnt = 0;
       for (let j = 0; j < NB; j++) {
-        if (M[j] < gp * 0.85) continue;
+        if (!inside[j] || M[j] < gp * 0.85) continue;
         const dx = bub[j].x - bub[i].x, dy = bub[j].y - bub[i].y;
         if (dx * dx + dy * dy < 3600) { sum += M[j]; sumg += Pg[j]; cnt++; }
       }
@@ -332,7 +346,9 @@
       const base = Math.min(0.3, ids.map(i => f[i]).sort((a, b) => a - b)[2]);
       for (const i of ids) f[i] = Math.max(0, (f[i] - base) / (1 - base));
     }
-    return { f, align: median(ringDark), paper: gp, adj };
+    const out = (ids) => ids.some(i => !inside[i]);
+    const cut = { id: out([...IDX.sbd.flat(), ...IDX.made.flat()]), p1: IDX.p1.map(out), p2: IDX.p2.map(q => out(q.flat())), p3: IDX.p3.map(o => out([o.minus, ...o.comma, ...o.digits.flat()])) };
+    return { f, align: ringDark.length ? median(ringDark) : 0, paper: gp, adj, cut };
   }
 
   /* ---------- API chính ---------- */
@@ -356,7 +372,9 @@
       if (!best || total > best.total) best = { x, m, total };
     }
     const { x, m } = best;
-    return { ok: true, tpl: x.id, H: x.fit.H, count: x.fit.count, rms: x.fit.rms, f: m.f, adj: m.adj, align: m.align, paper: m.paper, w, h };
+    // vòng tròn in không trùng vị trí mẫu => khớp sai (thường do thiếu ô định vị): thà báo lỗi còn hơn đọc sai
+    if (m.align < 0.05) return { ok: false, found: cands.length, count: x.fit.count };
+    return { ok: true, tpl: x.id, H: x.fit.H, count: x.fit.count, rms: x.fit.rms, f: m.f, adj: m.adj, cut: m.cut, align: m.align, paper: m.paper, w, h };
   }
   /** Nhận dạng nhanh cho camera trực tiếp (chỉ tìm ô định vị). */
   function quick(img) {
